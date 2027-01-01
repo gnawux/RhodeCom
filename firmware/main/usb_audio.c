@@ -3,7 +3,11 @@
 #include <string.h>
 #include "bsp/esp-bsp.h"
 #include "esp_check.h"
+#include "esp_log.h"
+#include "esp_private/usb_phy.h"
+#include "nvs.h"
 #include "sdkconfig.h"
+#include "tusb.h"
 #include "usb_device_uac.h"
 
 enum { I2S_CHANNELS = 2, PLAYBACK_CHUNK = 128, UAC_CONTROL_INTERFACE_STRING = 4 };
@@ -13,6 +17,9 @@ _Static_assert(CONFIG_UAC_SPEAKER_CHANNEL_NUM == 1 && CONFIG_UAC_MIC_CHANNEL_NUM
 
 static esp_codec_dev_handle_t speaker;
 static esp_codec_dev_handle_t microphone;
+static const char *const TAG = "rhodeus_usb";
+static const char mode_namespace[] = "rhodeus_usb";
+static const char mode_key[] = "audio";
 
 // usb_device_uac 1.3.2 uses string 4 for the audio control interface, which names the device in macOS.
 extern const char *string_desc_arr[];
@@ -57,8 +64,48 @@ static void set_volume(uint32_t volume, void *context)
     esp_codec_dev_set_out_vol(speaker, volume > 100 ? 100 : volume);
 }
 
-void rhodeus_usb_audio_start(void)
+static bool audio_enabled(void)
 {
+    nvs_handle_t storage;
+    esp_err_t result = nvs_open(mode_namespace, NVS_READONLY, &storage);
+    if (result == ESP_ERR_NVS_NOT_FOUND) return true;
+    if (result != ESP_OK) {
+        ESP_LOGE(TAG, "Cannot open USB mode setting: %s", esp_err_to_name(result));
+        return false;
+    }
+    uint8_t enabled = 1;
+    result = nvs_get_u8(storage, mode_key, &enabled);
+    nvs_close(storage);
+    if (result != ESP_OK && result != ESP_ERR_NVS_NOT_FOUND) {
+        ESP_LOGE(TAG, "Cannot read USB mode setting: %s", esp_err_to_name(result));
+        return false;
+    }
+    return enabled != 0;
+}
+
+esp_err_t rhodeus_usb_audio_save_mode(bool enabled)
+{
+    nvs_handle_t storage;
+    esp_err_t result = nvs_open(mode_namespace, NVS_READWRITE, &storage);
+    if (result != ESP_OK) return result;
+    result = nvs_set_u8(storage, mode_key, enabled);
+    if (result == ESP_OK) result = nvs_commit(storage);
+    nvs_close(storage);
+    if (result == ESP_OK && !enabled) tud_disconnect();
+    return result;
+}
+
+bool rhodeus_usb_audio_start(void)
+{
+    if (!audio_enabled()) {
+        const usb_phy_config_t serial = {
+            .controller = USB_PHY_CTRL_SERIAL_JTAG,
+            .target = USB_PHY_TARGET_INT,
+        };
+        usb_phy_handle_t serial_phy;
+        ESP_ERROR_CHECK(usb_new_phy(&serial, &serial_phy));
+        return false;
+    }
     const i2s_std_config_t i2s = {
         .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(CONFIG_UAC_SAMPLE_RATE),
         .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO),
@@ -92,4 +139,5 @@ void rhodeus_usb_audio_start(void)
     };
     string_desc_arr[UAC_CONTROL_INTERFACE_STRING] = CONFIG_UAC_TUSB_PRODUCT;
     ESP_ERROR_CHECK(uac_device_init(&usb));
+    return true;
 }

@@ -49,7 +49,7 @@
     fieldset { min-width: 0; margin: 40px 0 0; padding: 0; border: 0; }
     legend { margin-bottom: 12px; padding: 0; font-size: 12px; color: #4b6258; }
     .options { display: flex; flex-wrap: wrap; gap: 7px; }
-    button {
+    .options button {
       appearance: none;
       display: inline-flex;
       align-items: center;
@@ -64,10 +64,10 @@
       font-size: 13px;
       cursor: pointer;
     }
-    button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--swatch); }
-    button:hover { border-color: #29463c; }
-    button[aria-pressed="true"] { background: #193a32; border-color: #193a32; color: #f5f5e9; }
-    button:focus-visible { outline: 2px solid #226755; outline-offset: 3px; }
+    .options button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--swatch); }
+    .options button:hover { border-color: #29463c; }
+    .options button[aria-pressed="true"] { background: #193a32; border-color: #193a32; color: #f5f5e9; }
+    .options button:focus-visible { outline: 2px solid #226755; outline-offset: 3px; }
     .device {
       width: 100%;
       max-width: 498px;
@@ -108,7 +108,7 @@
     .status {
       position: absolute;
       left: 50%;
-      bottom: 11%;
+      bottom: 16%;
       display: flex;
       align-items: center;
       gap: 1.6cqi;
@@ -120,6 +120,27 @@
       letter-spacing: .09em;
     }
     .status::before { content: ""; width: 1.35cqi; height: 1.35cqi; border-radius: 50%; background: currentColor; }
+    .audio-toggle {
+      position: absolute;
+      left: 50%;
+      bottom: 4.9%;
+      display: flex;
+      align-items: center;
+      gap: 3cqi;
+      padding: 0;
+      border: 0;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      background: none;
+      color: #c1d7cc;
+      font: inherit;
+      font-size: 3.6cqi;
+      cursor: pointer;
+    }
+    .audio-toggle:focus-visible { outline: 2px solid #9be9c3; outline-offset: 4px; }
+    .switch-track { display: flex; align-items: center; width: 14cqi; height: 7.3cqi; padding: .7cqi; border-radius: 4cqi; background: #34423f; }
+    .switch-track::before { content: ""; width: 5.9cqi; height: 5.9cqi; border-radius: 50%; background: #edf9f2; }
+    .audio-toggle[aria-checked="true"] .switch-track { justify-content: flex-end; background: #277d6e; }
 
     @media (max-width: 700px) {
       main { width: min(500px, calc(100% - 36px)); padding: 22px 0 34px; }
@@ -162,6 +183,9 @@
             </div>
           </div>
           <div class="status" id="heat-status" role="status">正常</div>
+          <button class="audio-toggle" type="button" role="switch" aria-checked="true">
+            USB AUDIO <span class="switch-track" aria-hidden="true"></span>
+          </button>
         </div>
       </div>
     </div>
@@ -338,6 +362,10 @@
     }
 
     for (const button of buttons) button.addEventListener('click', () => select(button.dataset.state));
+    const audioSwitch = document.querySelector('.audio-toggle');
+    audioSwitch.addEventListener('click', () => {
+      audioSwitch.setAttribute('aria-checked', String(audioSwitch.getAttribute('aria-checked') !== 'true'));
+    });
     reduceMotion.addEventListener('change', () => select(screen.dataset.state));
     fishSprite.addEventListener('load', paintFrame, { once: true });
     select('normal');

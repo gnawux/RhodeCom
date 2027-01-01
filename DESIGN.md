@@ -26,7 +26,7 @@ flowchart LR
 - **macOS 采集**通过 `ProcessInfo.thermalState` 获取系统热状态。第一批摄氏度读数来自 Apple M1 系列的 SMC 测点，CPU 和 GPU 各显示该组可读测点的最高值，已在 M1 Pro 上验证。缺少摄氏度时，鱼缸仍可按系统热状态变化。 [Stats 传感器说明](https://github.com/exelban/stats#sensors-show-incorrect-cpugpu-core-count) · [Apple 热状态 API](https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.enum)
 - **Windows 采集**以 LibreHardwareMonitor 为起点，优先读取 CPU 封装和 GPU 温度。可读的传感器随机器变化，部分读数需要管理员权限。用主机端按传感器配置的阈值，把读数映射成热状态。 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
 - **温度快照**携带主机系统、可用的 CPU / GPU 摄氏度和热状态。初始调试值为每 2 秒发送一次，板子按最后一次收到快照的时间判断新鲜度，超过 10 秒标出「读数已过期」，收到新值后恢复。单项传感器缺失时显示 `—`。切换主机时等到新主机发来第一份快照再显示读数。
-- **鱼缸表现**用用户提供照片里左下方那条朝左的鳑鲏，保留原照的鳞片、蓝色侧线和橙色鳍缘。把它从照片中抠成透明素材，尾部轻弯形成摆尾动作。圆屏顶部显示主机和 CPU / GPU 温度，小鱼居中，热状态文字在下方。 [鱼体素材](design/bitterling.png)
+- **鱼缸表现**用用户提供照片里左下方那条朝左的鳑鲏，保留原照的鳞片、蓝色侧线和橙色鳍缘。把它从照片中抠成透明素材，尾部轻弯形成摆尾动作。圆屏顶部显示主机和 CPU / GPU 温度，小鱼居中，热状态文字与 USB Audio 开关在下方。 [鱼体素材](design/bitterling.png)
 - **水色与动作**从正常的青绿、偏热的暖琥珀，逐步过渡到严重时的铜红和临界时的暗赤。小鱼正常时悠缓巡游，偏热时偶尔短冲，严重时加快摆尾并更频繁地掉头，临界时连续短冲和急转，显得焦躁。读数过期时水色转灰蓝，小鱼慢漂，并明确显示「读数已过期」。热状态回落时可加滞后，减少水色在阈值边缘来回切换。 [可切换状态的圆屏预览](design/aquarium-preview.html) · [正常状态预览图](design/aquarium-preview.png)
 
 ### 第一阶段 · Mac 通过 BLE 驱动鱼缸
@@ -52,6 +52,8 @@ flowchart LR
 ## 音频与操作
 
 **USB 音频。** `RhodeCom` 通过 USB Audio Class 2.0 提供 **48 kHz、16 位**的单声道播放和双声道录音。播放经 I²S、ES8311 和板载功放输出，双麦克风由 ES7210 采集。Mac 上已用两路麦克风同时录到板载扬声器播放的短音。乐鑫文档提示 UAC 的 macOS 兼容选项可能影响 Windows 识别，当前固件的 Windows 枚举、播放、录音和音量行为仍需实测。 [Espressif USB 音频文档](https://docs.espressif.com/projects/esp-iot-solution/en/latest/usb/usb_device/usb_device_uac.html) · [Windows USB Audio 驱动](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/usb-2-0-audio-drivers) · [1.75-B 音频驱动](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/fb1948e5d82a6b979b2a410f8680f6600e9e8723/bsp/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c#L251-L331)
+
+**触屏切换 USB 模式。** 圆屏下方的 USB AUDIO 开关会保存所选模式并重启板子。打开时 Mac 枚举为 RhodeCom 声卡，关闭时同一 USB-C 连接切回 USB Serial/JTAG 刷机串口。已在 Mac 上验证关掉声卡后可以直接刷写，刷机重启后仍保持音频关闭，BLE 鱼缸自动重连。
 
 **转动调音量。** 按住屏上的音量图标，以当前姿态为起点。顺时针转过一格发一次音量加，逆时针发一次音量减，松手结束。手势期间保持屏幕朝向，结束后恢复自动转屏。音量键作用于当前配对电脑的输出，验收时确认选中 Rhodeus 扬声器后调节生效。若某台主机上的 USB 输出无法通过媒体键调节，可以把手势映射到板载扬声器增益。
 

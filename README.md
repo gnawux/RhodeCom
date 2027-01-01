@@ -38,7 +38,7 @@ idf.py -B build/audio \
   -p /dev/cu.usbmodem1101 build flash
 ```
 
-刷写后 USB-C 枚举为声卡。后续刷写时可断电后按住 BOOT，再接 USB，串口出现后松开 BOOT。 [微雪板卡文档](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75)
+音频版上电后，可在圆屏下方点 **USB AUDIO** 开关。板子保存选择并自行重启。关闭时声卡从系统列表移除，原来的 USB 线会出现刷机串口。已在 Mac 上实测关闭后直接刷写，板子刷机重启后保持关闭，BLE 鱼缸自动重连。打开开关即可重新启用声卡。已装旧固件的板子可以按住 BOOT 再接 USB，进入刷机模式安装带开关的版本。 [微雪板卡文档](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75)
 
 ## 更新圆屏素材
 

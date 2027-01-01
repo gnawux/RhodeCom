@@ -8,6 +8,15 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "sdkconfig.h"
+
+#ifdef CONFIG_RHODEUS_USB_AUDIO
+#include "esp_system.h"
+#include "usb_audio.h"
+#define STATUS_BOTTOM_MARGIN 74
+#else
+#define STATUS_BOTTOM_MARGIN 46
+#endif
 
 enum {
     SCREEN_WIDTH = 466,
@@ -68,6 +77,9 @@ static lv_obj_t *cpu_label;
 static lv_obj_t *gpu_label;
 static lv_obj_t *status_label;
 static lv_obj_t *status_dot;
+#ifdef CONFIG_RHODEUS_USB_AUDIO
+static lv_obj_t *usb_audio_label;
+#endif
 static scene_t scene;
 static int fish_frame = -1;
 static bool expired;
@@ -157,7 +169,7 @@ static void update_scene(int64_t now)
     }
     if (strcmp(lv_label_get_text(status_label), status) != 0) {
         lv_label_set_text(status_label, status);
-        lv_obj_align(status_label, LV_ALIGN_BOTTOM_MID, 5, -46);
+        lv_obj_align(status_label, LV_ALIGN_BOTTOM_MID, 5, -STATUS_BOTTOM_MARGIN);
         lv_obj_align_to(status_dot, status_label, LV_ALIGN_OUT_LEFT_MID, -8, 0);
         ESP_LOGI("aquarium", "Display status: %s", status);
     }
@@ -244,6 +256,48 @@ void aquarium_start(void)
     bsp_display_unlock();
     ESP_ERROR_CHECK(bsp_display_brightness_set(35));
 }
+
+#ifdef CONFIG_RHODEUS_USB_AUDIO
+static void restart_for_usb(lv_timer_t *timer)
+{
+    esp_restart();
+}
+
+static void change_usb_audio(lv_event_t *event)
+{
+    lv_obj_t *control = lv_event_get_target_obj(event);
+    bool enabled = lv_obj_has_state(control, LV_STATE_CHECKED);
+    esp_err_t result = rhodeus_usb_audio_save_mode(enabled);
+    if (result != ESP_OK) {
+        if (enabled) lv_obj_remove_state(control, LV_STATE_CHECKED);
+        else lv_obj_add_state(control, LV_STATE_CHECKED);
+        lv_label_set_text(usb_audio_label, "USB ERROR");
+        ESP_LOGE("aquarium", "Cannot save USB mode: %s", esp_err_to_name(result));
+        return;
+    }
+
+    lv_obj_add_state(control, LV_STATE_DISABLED);
+    lv_label_set_text(usb_audio_label, "RESTARTING");
+    lv_timer_t *restart = lv_timer_create(restart_for_usb, 350, NULL);
+    if (restart == NULL) esp_restart();
+    else lv_timer_set_repeat_count(restart, 1);
+}
+
+void aquarium_add_usb_audio_switch(bool enabled)
+{
+    ESP_ERROR_CHECK(bsp_display_lock(UINT32_MAX));
+    lv_obj_t *root = lv_screen_active();
+    usb_audio_label = label(root, &lv_font_montserrat_20, 0xc1d7cc, "USB AUDIO");
+    lv_obj_align(usb_audio_label, LV_ALIGN_BOTTOM_MID, -39, -29);
+    lv_obj_t *control = lv_switch_create(root);
+    lv_obj_set_size(control, 66, 34);
+    lv_obj_align(control, LV_ALIGN_BOTTOM_MID, 57, -23);
+    lv_obj_set_style_bg_color(control, lv_color_hex(0x277d6e), LV_PART_INDICATOR | LV_STATE_CHECKED);
+    if (enabled) lv_obj_add_state(control, LV_STATE_CHECKED);
+    lv_obj_add_event_cb(control, change_usb_audio, LV_EVENT_VALUE_CHANGED, NULL);
+    bsp_display_unlock();
+}
+#endif
 
 void aquarium_begin_connection(void)
 {
