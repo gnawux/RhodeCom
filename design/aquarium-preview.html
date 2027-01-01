@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rhodeus Companion · 圆屏鱼缸</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, -apple-system, "PingFang SC", sans-serif;
+      color: #172a27;
+      background: #edf0e8;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: radial-gradient(ellipse at 72% 40%, #e2eae0, transparent 64%),
+                  linear-gradient(135deg, #f4f3e9, #e6ebe3);
+    }
+    main { width: min(1000px, calc(100% - 72px)); margin: auto; padding: 34px 0 48px; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #263b3030;
+      font-size: 12px;
+    }
+    .brand { font-weight: 700; letter-spacing: .045em; }
+    .hardware { color: #4b6258; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 1fr) minmax(0, 498px);
+      gap: clamp(28px, 6vw, 85px);
+      align-items: center;
+      padding-top: 40px;
+    }
+    h1 { margin: 0; font-size: clamp(40px, 5.1vw, 60px); letter-spacing: -.065em; font-weight: 650; }
+    .species {
+      display: block;
+      margin-top: 8px;
+      font: italic 29px/1.08 "Instrument Serif", Georgia, serif;
+      color: #3f6357;
+    }
+    fieldset { min-width: 0; margin: 40px 0 0; padding: 0; border: 0; }
+    legend { margin-bottom: 12px; padding: 0; font-size: 12px; color: #4b6258; }
+    .options { display: flex; flex-wrap: wrap; gap: 7px; }
+    button {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 38px;
+      border: 1px solid #9eaea4;
+      border-radius: 6px;
+      padding: 6px 10px;
+      background: #f0f3eb;
+      color: #20352e;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--swatch); }
+    button:hover { border-color: #29463c; }
+    button[aria-pressed="true"] { background: #193a32; border-color: #193a32; color: #f5f5e9; }
+    button:focus-visible { outline: 2px solid #226755; outline-offset: 3px; }
+    .device {
+      width: 100%;
+      max-width: 498px;
+      margin: 0 auto;
+      aspect-ratio: 1;
+      padding: 3.2%;
+      border-radius: 50%;
+      background: linear-gradient(137deg, #45524f, #19231f 23%, #080d0b 56%, #333d38 100%);
+      box-shadow: inset 0 0 0 1px #ffffff28, 0 4px 7px #1b382c28, 0 25px 44px #1b382c33;
+    }
+    .screen {
+      position: relative;
+      container-type: inline-size;
+      isolation: isolate;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 50%;
+      color: #edf9f2;
+      background: #051714;
+      box-shadow: 0 0 0 2px #030a09;
+    }
+    #pond { position: absolute; width: 100%; height: 100%; inset: 0; }
+    .sensors {
+      position: absolute;
+      top: 10.8%;
+      width: 100%;
+      display: grid;
+      justify-items: center;
+    }
+    .source { font-size: 3cqi; text-transform: uppercase; letter-spacing: .27em; color: #c1d7cc; }
+    .metrics { display: flex; align-items: flex-start; gap: 6cqi; margin-top: 3.1cqi; }
+    .metric { display: grid; justify-items: center; gap: .5cqi; min-width: 15cqi; }
+    .metric-label { font-size: 2.55cqi; color: #b9d1c5; letter-spacing: .14em; }
+    .metric-value { font-size: 7.1cqi; line-height: 1; font-weight: 560; font-variant-numeric: tabular-nums; }
+    .metric-value small { font: inherit; font-size: .47em; vertical-align: .47em; margin-left: .15em; }
+    .screen[data-state="stale"] .metrics { opacity: .72; }
+    .status {
+      position: absolute;
+      left: 50%;
+      bottom: 11%;
+      display: flex;
+      align-items: center;
+      gap: 1.6cqi;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      color: var(--status-color, #9be9c3);
+      font-size: 3.6cqi;
+      font-weight: 570;
+      letter-spacing: .09em;
+    }
+    .status::before { content: ""; width: 1.35cqi; height: 1.35cqi; border-radius: 50%; background: currentColor; }
+
+    @media (max-width: 700px) {
+      main { width: min(500px, calc(100% - 36px)); padding: 22px 0 34px; }
+      header { padding-bottom: 13px; }
+      .layout { grid-template-columns: minmax(0, 1fr); gap: 26px; padding-top: 25px; }
+      fieldset { margin-top: 22px; }
+      .species { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="brand">Rhodeus Companion</span>
+      <span class="hardware">1.75-B · 466 × 466</span>
+    </header>
+    <div class="layout">
+      <section aria-labelledby="species-title">
+        <h1 id="species-title">中华鳑鲏</h1>
+        <span class="species" lang="la">Rhodeus sinensis</span>
+        <fieldset>
+          <legend>热状态预览 · 示例读数</legend>
+          <div class="options">
+            <button type="button" data-state="normal" style="--swatch: #83d1af" aria-pressed="true">正常</button>
+            <button type="button" data-state="warm" style="--swatch: #cc9f62" aria-pressed="false">偏热</button>
+            <button type="button" data-state="hot" style="--swatch: #db936e" aria-pressed="false">严重</button>
+            <button type="button" data-state="critical" style="--swatch: #ed8b7c" aria-pressed="false">临界</button>
+            <button type="button" data-state="stale" style="--swatch: #a9b7b6" aria-pressed="false">已过期</button>
+          </div>
+        </fieldset>
+      </section>
+      <div class="device">
+        <div class="screen" aria-label="Rhodeus Companion 圆形屏幕">
+          <canvas id="pond" width="466" height="466" role="img" aria-label="一条带蓝绿色尾柄纵带的中华鳑鲏在淡水鱼缸中游动"></canvas>
+          <div class="sensors">
+            <span class="source">Mac</span>
+            <div class="metrics">
+              <span class="metric"><span class="metric-label">CPU</span><span class="metric-value"><span id="cpu">51</span><small>°C</small></span></span>
+              <span class="metric"><span class="metric-label">GPU</span><span class="metric-value"><span id="gpu">43</span><small>°C</small></span></span>
+            </div>
+          </div>
+          <div class="status" id="heat-status" role="status">正常</div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    const size = 466;
+    const pond = document.querySelector('#pond').getContext('2d');
+    const backdrop = document.createElement('canvas');
+    backdrop.width = backdrop.height = size;
+    const screen = document.querySelector('.screen');
+    const status = document.querySelector('#heat-status');
+    const cpu = document.querySelector('#cpu');
+    const gpu = document.querySelector('#gpu');
+    const buttons = Array.from(document.querySelectorAll('button[data-state]'));
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    const states = {
+      normal:   { label: '正常', cpu: 51, gpu: 43, light: '#287364', mid: '#123f37', base: '#061711', accent: '#9be9c3', speed: .72, travel: 28, stress: 0 },
+      warm:     { label: '偏热', cpu: 67, gpu: 56, light: '#766444', mid: '#3f3929', base: '#191911', accent: '#ffe0a2', speed: 1.12, travel: 34, stress: .30 },
+      hot:      { label: '严重', cpu: 82, gpu: 70, light: '#865342', mid: '#4c2f2b', base: '#1c1315', accent: '#ffc0a2', speed: 1.62, travel: 42, stress: .65 },
+      critical: { label: '临界', cpu: 94, gpu: 81, light: '#843b38', mid: '#512629', base: '#211219', accent: '#ff9e93', speed: 2.18, travel: 49, stress: 1 },
+      stale:    { label: '读数已过期', light: '#415b61', mid: '#273b3e', base: '#111d21', accent: '#c5d4d5', speed: .14, travel: 5, stress: 0 },
+    };
+
+    function gradient(ctx, x1, y1, x2, y2, stops) {
+      const paint = ctx.createLinearGradient(x1, y1, x2, y2);
+      for (const [position, color] of stops) paint.addColorStop(position, color);
+      return paint;
+    }
+
+    function shape(ctx, path, fill, stroke, width = 1) {
+      const outline = new Path2D(path);
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill(outline);
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.stroke(outline);
+      }
+    }
+
+    function dot(ctx, x, y, radius, fill) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+
+    function drawBackdrop(state) {
+      const ctx = backdrop.getContext('2d');
+      const water = ctx.createRadialGradient(146, 147, 8, 235, 203, 338);
+      water.addColorStop(0, state.light);
+      water.addColorStop(.43, state.mid);
+      water.addColorStop(1, state.base);
+      ctx.fillStyle = water;
+      ctx.fillRect(0, 0, size, size);
+
+      const ray = gradient(ctx, 0, 60, 120, 335, [[0, '#c9ffe41e'], [1, '#c9ffe400']]);
+      shape(ctx, 'M 9 65 L 59 21 L 268 350 L 176 324 Z', ray);
+      shape(ctx, 'M 76 32 L 108 12 L 315 322 L 288 331 Z', ray);
+
+      ctx.lineCap = 'round';
+      shape(ctx, 'M 48 165 C 112 147 177 161 244 153 S 363 137 432 157', null, '#f0fff21d', 1.1);
+      shape(ctx, 'M 83 178 C 135 170 173 176 218 172 M 273 168 C 310 160 359 158 390 167', null, '#e5fff01b');
+      shape(ctx, 'M 98 191 C 142 184 175 190 204 186 M 302 184 C 326 179 352 177 371 182', null, '#e5fff00e');
+
+      for (let index = 0; index < 65; index += 1) {
+        const x = (index * 197.3 + 11) % size;
+        const y = 162 + (index * 61.7) % 240;
+        const radius = .35 + index % 5 * .23;
+        dot(ctx, x, y, radius, index % 6 === 0 ? '#d9f6dc45' : '#c6edcd1d');
+      }
+
+      shape(ctx, 'M 0 389 Q 84 349 207 385 Q 305 405 466 353 V 466 H 0 Z', '#070f1070');
+      shape(ctx, 'M 0 422 Q 84 397 179 423 Q 313 453 466 393 V 466 H 0 Z', '#060c0b96');
+      drawPlants(ctx);
+    }
+
+    function drawPlants(ctx) {
+      const fronds = [
+        'M 67 421 Q 46 369 65 312 Q 61 365 76 409 Z',
+        'M 68 420 Q 46 390 27 376 Q 47 374 76 415 Z',
+        'M 72 417 Q 81 372 111 345 Q 94 375 86 417 Z',
+        'M 76 428 Q 93 392 114 382 Q 101 401 95 427 Z',
+        'M 388 429 Q 417 383 407 332 Q 423 369 398 435 Z',
+        'M 390 432 Q 384 389 360 364 Q 387 382 400 426 Z',
+        'M 392 427 Q 419 399 443 395 Q 419 409 407 434 Z',
+      ];
+      for (const frond of fronds) shape(ctx, frond, '#0a201dbd', '#b0e4cd16', .8);
+      shape(ctx, 'M 105 400 Q 118 368 149 355 M 118 377 Q 119 364 113 355 M 124 370 Q 137 370 146 368 M 130 364 Q 131 351 129 343 M 342 404 Q 352 380 344 347 M 349 384 Q 358 379 361 370 M 349 375 Q 339 366 335 361', null, '#9accb138', 1.3);
+      for (let index = 0; index < 16; index += 1) {
+        const x = 61 + index * 22;
+        const y = 405 + (index * 23) % 27;
+        dot(ctx, x, y, 1 + index % 3 * .55, '#aec6ad2a');
+      }
+    }
+
+    const body = 'M -103 -1 C -103 -14 -86 -27 -67 -36 C -44 -47 -9 -49 19 -41 C 43 -35 64 -17 88 -7 L 97 -5 L 98 6 C 76 8 59 24 36 32 C 9 48 -31 48 -59 38 C -81 30 -101 16 -103 -1 Z';
+    const fish = document.createElement('canvas');
+    fish.width = 262;
+    fish.height = 156;
+    const fishInk = fish.getContext('2d');
+    fishInk.translate(118, 79);
+
+    function drawFishBody(ctx) {
+      const fin = gradient(ctx, 0, -61, 0, -25, [[0, '#e5ac8c65'], [.36, '#8eb3a071'], [1, '#244d438f']]);
+      shape(ctx, 'M -13 -43 L -1 -67 Q 27 -65 54 -47 L 56 -24 Z', fin, '#c6ad926b');
+      for (let index = 0; index < 8; index += 1) {
+        const x = 2 + index * 7;
+        shape(ctx, `M ${x} ${-66 + index * 2.6} L ${index * 6 - 9} ${-43 + index * 2.2}`, null, '#1e413477', .75);
+      }
+      shape(ctx, 'M 1 -67 Q 26 -65 53 -49', null, '#edaf9caa', 1.5);
+      const ventral = gradient(ctx, 0, 21, 0, 59, [[0, '#426456a3'], [.62, '#a89d70a6'], [1, '#d5a48342']]);
+      shape(ctx, 'M 7 38 C 29 33 48 28 67 21 Q 48 53 28 57 Q 15 50 7 38 Z', ventral, '#c9977278');
+      shape(ctx, 'M -44 35 Q -26 41 -19 44 Q -25 57 -36 54 Z', ventral);
+
+      const skin = gradient(ctx, 0, -49, 0, 46, [
+        [0, '#32483b'], [.18, '#527168'], [.34, '#84aeae'], [.59, '#cee0c6'], [.80, '#e4dfb9'], [1, '#a8946c'],
+      ]);
+      shape(ctx, body, skin, '#162f2b', 1.15);
+      ctx.save();
+      ctx.clip(new Path2D(body));
+      const sheen = ctx.createRadialGradient(-30, -12, 1, -14, -8, 95);
+      sheen.addColorStop(0, '#d7f9f06e');
+      sheen.addColorStop(1, '#d7f9f000');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(-105, -53, 206, 103);
+      for (let row = 0; row < 10; row += 1) {
+        for (let column = 0; column < 13; column += 1) {
+          const x = -66 + column * 11.8 + (row % 2) * 5.8;
+          const y = -38 + row * 8.25;
+          const tone = row < 5 ? '#1a534b50' : '#375e4635';
+          shape(ctx, `M ${x} ${y - 3.5} Q ${x + 10} ${y} ${x + 1.4} ${y + 4.6}`, null, tone, .8);
+          if ((row + column) % 3 === 0) dot(ctx, x + 2, y - 1, .85, '#fbffe35f');
+        }
+      }
+
+      const stripe = gradient(ctx, -2, 0, 96, 0, [[0, '#3d8c9100'], [.22, '#4b9198'], [.63, '#3baab2'], [1, '#146c72']]);
+      shape(ctx, 'M -6 -9 Q 16 -9 33 -6 Q 58 -3 92 -3 L 99 2 Q 61 5 34 1 Q 5 -3 -6 -9 Z', stripe);
+      shape(ctx, 'M 22 -5 Q 55 1 86 0', null, '#aeefdb88', 1.2);
+      shape(ctx, 'M -80 -24 Q -42 -43 -9 -41 Q 34 -41 70 -16', null, '#e8fadb9f', 1.05);
+      ctx.restore();
+
+      const cheek = gradient(ctx, -94, -30, -51, 27, [[0, '#6c8a74'], [.43, '#bdd0b4'], [.80, '#cbcda4'], [1, '#9b9067']]);
+      shape(ctx, 'M -103 -1 Q -102 -15 -83 -28 L -64 -34 Q -54 -21 -51 -3 Q -47 19 -63 35 Q -83 30 -95 14 Q -102 6 -103 -1 Z', cheek);
+      shape(ctx, 'M -64 -30 Q -49 -16 -51 -1 Q -49 19 -61 31', null, '#4d6c5e', 1.2);
+      shape(ctx, 'M -62 -24 Q -54 -11 -55 2 Q -54 18 -63 27', null, '#eef0c8a9', .9);
+      shape(ctx, 'M -103 4 Q -97 6 -91 4', null, '#314b43', 1.35);
+      dot(ctx, -84, -10, 8.3, '#5f6c47');
+      dot(ctx, -84, -10, 6.8, '#ccad66');
+      dot(ctx, -84.4, -10, 4.6, '#121e1c');
+      dot(ctx, -86, -12, 1.45, '#f1f6d9');
+    }
+
+    function drawTail(ctx, wave) {
+      ctx.save();
+      ctx.translate(90, 0);
+      ctx.rotate(wave * .20);
+      const tissue = gradient(ctx, 0, 0, 52, 0, [[0, '#4c8d82'], [.36, '#8dbaaa99'], [1, '#bad0ae50']]);
+      shape(ctx, 'M -8 -6 Q 13 -9 44 -29 Q 46 -14 32 -4 L 26 0 Q 44 9 47 23 Q 23 15 -8 6 Z', tissue, '#c2d8b674', 1);
+      shape(ctx, 'M -1 -2 Q 20 -8 40 -22 M -1 -1 L 34 -10 M 0 1 Q 16 0 27 1 M -1 2 L 34 10 M -1 3 Q 21 9 42 19', null, '#355f5582', .85);
+      shape(ctx, 'M -1 -1 Q 10 0 19 0', null, '#b5b778', 1.55);
+      ctx.restore();
+    }
+
+    function drawPectoral(ctx, wave) {
+      ctx.save();
+      ctx.translate(-55, 10);
+      ctx.rotate(wave * .15);
+      shape(ctx, 'M 0 0 Q 18 2 32 22 Q 15 26 0 5 Z', '#7c9b8b88', '#d2dfb675', .85);
+      shape(ctx, 'M 1 4 L 26 21 M 1 5 L 19 23', null, '#416b5ba0', .75);
+      ctx.restore();
+    }
+
+    drawFishBody(fishInk);
+
+    let state = states.normal;
+    let phase = .8;
+    let tailPhase = phase * 11;
+    let swimTime = 0;
+    let direction = 1;
+    let lastPaint = 0;
+
+    function paintFrame() {
+      const sway = Math.sin(phase * 1.25);
+      const position = Math.cos(phase);
+      const heading = Math.sin(phase) < 0 ? -1 : 1;
+      if (reduceMotion.matches) direction = 1;
+      else direction += (heading - direction) * (.14 + .20 * state.stress);
+      const facing = direction < 0 ? -1 : 1;
+      const width = .17 + .83 * Math.abs(direction);
+      pond.drawImage(backdrop, 0, 0);
+      pond.save();
+      pond.translate(233 + state.travel * position, 245 + sway * (6 + 7 * state.stress));
+      pond.rotate(sway * (.067 + .09 * state.stress));
+      pond.scale(facing * width * .91, .91);
+      pond.globalAlpha = state === states.stale ? .72 : 1;
+      drawTail(pond, Math.sin(tailPhase));
+      pond.drawImage(fish, -118, -79);
+      drawPectoral(pond, Math.sin(tailPhase * 10 / 11 - .9));
+      pond.restore();
+    }
+
+    function tick(now) {
+      if (now - lastPaint >= 48 && !reduceMotion.matches) {
+        const seconds = lastPaint ? Math.min(now - lastPaint, 100) / 1000 : .05;
+        swimTime += seconds;
+        const burst = (.5 + .5 * Math.sin(swimTime * (3 + 3 * state.stress))) ** 4;
+        phase += seconds * state.speed * (1 + state.stress * (1.35 * burst - .24));
+        tailPhase += seconds * (state.speed * 11);
+        paintFrame();
+        lastPaint = now;
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function select(selected) {
+      state = states[selected];
+      if (state !== states.stale) {
+        cpu.textContent = state.cpu;
+        gpu.textContent = state.gpu;
+      }
+      status.textContent = state.label;
+      screen.style.setProperty('--status-color', state.accent);
+      screen.dataset.state = selected;
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.state === selected));
+      drawBackdrop(state);
+      paintFrame();
+    }
+
+    for (const button of buttons) button.addEventListener('click', () => select(button.dataset.state));
+    reduceMotion.addEventListener('change', () => select(screen.dataset.state));
+    select('normal');
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
