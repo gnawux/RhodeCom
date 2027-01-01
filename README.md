@@ -1,6 +1,6 @@
 # Rhodeus Companion
 
-Rhodeus Companion 是给 Mac 用的 BLE 鱼缸，也可以通过 USB 当声卡。Mac 菜单栏应用发送系统热状态，微雪 **ESP32-S3-Touch-AMOLED-1.75-B** 根据收到的数据改变水色和照片里那条鳑鲏的游动节奏。 [整体设计](DESIGN.md) · [圆屏预览](design/aquarium-preview.html)
+Rhodeus Companion 用圆屏鱼缸显示电脑温度，也可以通过 USB 当声卡。当前的 Mac 菜单栏应用通过 BLE 发送系统热状态，微雪 **ESP32-S3-Touch-AMOLED-1.75-B** 根据收到的数据改变水色和照片里那条鳑鲏的游动节奏。 [整体设计](DESIGN.md) · [圆屏预览](design/aquarium-preview.html) · [Windows 开发准备](WINDOWS.md)
 
 ## 装到手头的 Mac 和 1.75-B
 
