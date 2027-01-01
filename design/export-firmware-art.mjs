@@ -11,7 +11,8 @@ const preview = new URL('./aquarium-preview.html', import.meta.url);
 const output = new URL('../firmware/main/assets/', import.meta.url);
 const profile = await mkdtemp(join(tmpdir(), 'rhodeus-art-'));
 const browser = spawn(chrome, [
-  '--headless', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0',
+  '--headless', '--disable-gpu', '--no-first-run', '--allow-file-access-from-files',
+  '--remote-debugging-port=0',
   `--user-data-dir=${profile}`, preview.href,
 ], { stdio: 'ignore' });
 
@@ -47,7 +48,7 @@ try {
     socket.send(JSON.stringify({
       id: 1,
       method: 'Runtime.evaluate',
-      params: { expression: `(${renderArt})()`, returnByValue: true },
+      params: { expression: `(${renderArt})()`, awaitPromise: true, returnByValue: true },
     }));
   });
   await mkdir(output, { recursive: true });
@@ -63,7 +64,8 @@ try {
   await rm(profile, { recursive: true, force: true }).catch(() => {});
 }
 
-function renderArt() {
+async function renderArt() {
+  await fishSprite.decode();
   // Runs in the preview page to use the same illustration and palette.
   function bitmap(width, height, includeAlpha, draw) {
     const surface = document.createElement('canvas');
@@ -106,9 +108,7 @@ function renderArt() {
       frames.push(bitmap(224, 122, true, ctx => {
         ctx.translate(facing === 1 ? 98 : 126, 64);
         ctx.scale(facing * .9, .9);
-        drawTail(ctx, wave);
-        ctx.drawImage(fish, -118, -79);
-        drawPectoral(ctx, wave);
+        drawFish(ctx, wave);
       }));
     }
   }

@@ -138,8 +138,8 @@
     </header>
     <div class="layout">
       <section aria-labelledby="species-title">
-        <h1 id="species-title">中华鳑鲏</h1>
-        <span class="species" lang="la">Rhodeus sinensis</span>
+        <h1 id="species-title">鳑鲏</h1>
+        <span class="species">照片原型</span>
         <fieldset>
           <legend>热状态预览 · 示例读数</legend>
           <div class="options">
@@ -153,7 +153,7 @@
       </section>
       <div class="device">
         <div class="screen" aria-label="Rhodeus Companion 圆形屏幕">
-          <canvas id="pond" width="466" height="466" role="img" aria-label="一条带蓝绿色尾柄纵带的中华鳑鲏在淡水鱼缸中游动"></canvas>
+          <canvas id="pond" width="466" height="466" role="img" aria-label="照片里带蓝色侧线和橙色鳍边的鳑鲏在鱼缸中游动"></canvas>
           <div class="sensors">
             <span class="source">Mac</span>
             <div class="metrics">
@@ -261,84 +261,29 @@
       }
     }
 
-    const body = 'M -103 -1 C -103 -14 -86 -27 -67 -36 C -44 -47 -9 -49 19 -41 C 43 -35 64 -17 88 -7 L 97 -5 L 98 6 C 76 8 59 24 36 32 C 9 48 -31 48 -59 38 C -81 30 -101 16 -103 -1 Z';
-    const fish = document.createElement('canvas');
-    fish.width = 262;
-    fish.height = 156;
-    const fishInk = fish.getContext('2d');
-    fishInk.translate(118, 79);
+    const fishSprite = new Image();
+    fishSprite.src = './bitterling.png';
 
-    function drawFishBody(ctx) {
-      const fin = gradient(ctx, 0, -61, 0, -25, [[0, '#e5ac8c65'], [.36, '#8eb3a071'], [1, '#244d438f']]);
-      shape(ctx, 'M -13 -43 L -1 -67 Q 27 -65 54 -47 L 56 -24 Z', fin, '#c6ad926b');
-      for (let index = 0; index < 8; index += 1) {
-        const x = 2 + index * 7;
-        shape(ctx, `M ${x} ${-66 + index * 2.6} L ${index * 6 - 9} ${-43 + index * 2.2}`, null, '#1e413477', .75);
+    function drawFish(ctx, wave) {
+      const sourceWidth = fishSprite.naturalWidth;
+      const sourceHeight = fishSprite.naturalHeight;
+      if (!sourceWidth) return;
+      const left = -105;
+      const top = -63;
+      const width = 235;
+      const height = 116;
+      const scale = width / sourceWidth;
+      const tailStart = Math.floor(sourceWidth * .63);
+      ctx.drawImage(fishSprite, 0, 0, tailStart + 1, sourceHeight,
+                    left, top, (tailStart + 1) * scale, height);
+      for (let x = tailStart; x < sourceWidth; x += 6) {
+        const strip = Math.min(7, sourceWidth - x);
+        const position = (x - tailStart) / (sourceWidth - tailStart);
+        const bend = wave * 11 * position ** 2;
+        ctx.drawImage(fishSprite, x, 0, strip, sourceHeight,
+                      left + x * scale, top + bend, strip * scale, height);
       }
-      shape(ctx, 'M 1 -67 Q 26 -65 53 -49', null, '#edaf9caa', 1.5);
-      const ventral = gradient(ctx, 0, 21, 0, 59, [[0, '#426456a3'], [.62, '#a89d70a6'], [1, '#d5a48342']]);
-      shape(ctx, 'M 7 38 C 29 33 48 28 67 21 Q 48 53 28 57 Q 15 50 7 38 Z', ventral, '#c9977278');
-      shape(ctx, 'M -44 35 Q -26 41 -19 44 Q -25 57 -36 54 Z', ventral);
-
-      const skin = gradient(ctx, 0, -49, 0, 46, [
-        [0, '#32483b'], [.18, '#527168'], [.34, '#84aeae'], [.59, '#cee0c6'], [.80, '#e4dfb9'], [1, '#a8946c'],
-      ]);
-      shape(ctx, body, skin, '#162f2b', 1.15);
-      ctx.save();
-      ctx.clip(new Path2D(body));
-      const sheen = ctx.createRadialGradient(-30, -12, 1, -14, -8, 95);
-      sheen.addColorStop(0, '#d7f9f06e');
-      sheen.addColorStop(1, '#d7f9f000');
-      ctx.fillStyle = sheen;
-      ctx.fillRect(-105, -53, 206, 103);
-      for (let row = 0; row < 10; row += 1) {
-        for (let column = 0; column < 13; column += 1) {
-          const x = -66 + column * 11.8 + (row % 2) * 5.8;
-          const y = -38 + row * 8.25;
-          const tone = row < 5 ? '#1a534b50' : '#375e4635';
-          shape(ctx, `M ${x} ${y - 3.5} Q ${x + 10} ${y} ${x + 1.4} ${y + 4.6}`, null, tone, .8);
-          if ((row + column) % 3 === 0) dot(ctx, x + 2, y - 1, .85, '#fbffe35f');
-        }
-      }
-
-      const stripe = gradient(ctx, -2, 0, 96, 0, [[0, '#3d8c9100'], [.22, '#4b9198'], [.63, '#3baab2'], [1, '#146c72']]);
-      shape(ctx, 'M -6 -9 Q 16 -9 33 -6 Q 58 -3 92 -3 L 99 2 Q 61 5 34 1 Q 5 -3 -6 -9 Z', stripe);
-      shape(ctx, 'M 22 -5 Q 55 1 86 0', null, '#aeefdb88', 1.2);
-      shape(ctx, 'M -80 -24 Q -42 -43 -9 -41 Q 34 -41 70 -16', null, '#e8fadb9f', 1.05);
-      ctx.restore();
-
-      const cheek = gradient(ctx, -94, -30, -51, 27, [[0, '#6c8a74'], [.43, '#bdd0b4'], [.80, '#cbcda4'], [1, '#9b9067']]);
-      shape(ctx, 'M -103 -1 Q -102 -15 -83 -28 L -64 -34 Q -54 -21 -51 -3 Q -47 19 -63 35 Q -83 30 -95 14 Q -102 6 -103 -1 Z', cheek);
-      shape(ctx, 'M -64 -30 Q -49 -16 -51 -1 Q -49 19 -61 31', null, '#4d6c5e', 1.2);
-      shape(ctx, 'M -62 -24 Q -54 -11 -55 2 Q -54 18 -63 27', null, '#eef0c8a9', .9);
-      shape(ctx, 'M -103 4 Q -97 6 -91 4', null, '#314b43', 1.35);
-      dot(ctx, -84, -10, 8.3, '#5f6c47');
-      dot(ctx, -84, -10, 6.8, '#ccad66');
-      dot(ctx, -84.4, -10, 4.6, '#121e1c');
-      dot(ctx, -86, -12, 1.45, '#f1f6d9');
     }
-
-    function drawTail(ctx, wave) {
-      ctx.save();
-      ctx.translate(90, 0);
-      ctx.rotate(wave * .20);
-      const tissue = gradient(ctx, 0, 0, 52, 0, [[0, '#4c8d82'], [.36, '#8dbaaa99'], [1, '#bad0ae50']]);
-      shape(ctx, 'M -8 -6 Q 13 -9 44 -29 Q 46 -14 32 -4 L 26 0 Q 44 9 47 23 Q 23 15 -8 6 Z', tissue, '#c2d8b674', 1);
-      shape(ctx, 'M -1 -2 Q 20 -8 40 -22 M -1 -1 L 34 -10 M 0 1 Q 16 0 27 1 M -1 2 L 34 10 M -1 3 Q 21 9 42 19', null, '#355f5582', .85);
-      shape(ctx, 'M -1 -1 Q 10 0 19 0', null, '#b5b778', 1.55);
-      ctx.restore();
-    }
-
-    function drawPectoral(ctx, wave) {
-      ctx.save();
-      ctx.translate(-55, 10);
-      ctx.rotate(wave * .15);
-      shape(ctx, 'M 0 0 Q 18 2 32 22 Q 15 26 0 5 Z', '#7c9b8b88', '#d2dfb675', .85);
-      shape(ctx, 'M 1 4 L 26 21 M 1 5 L 19 23', null, '#416b5ba0', .75);
-      ctx.restore();
-    }
-
-    drawFishBody(fishInk);
 
     let state = states.normal;
     let phase = .8;
@@ -361,9 +306,7 @@
       pond.rotate(sway * (.067 + .09 * state.stress));
       pond.scale(facing * width * .91, .91);
       pond.globalAlpha = state === states.stale ? .72 : 1;
-      drawTail(pond, Math.sin(tailPhase));
-      pond.drawImage(fish, -118, -79);
-      drawPectoral(pond, Math.sin(tailPhase * 10 / 11 - .9));
+      drawFish(pond, Math.sin(tailPhase));
       pond.restore();
     }
 
@@ -396,6 +339,7 @@
 
     for (const button of buttons) button.addEventListener('click', () => select(button.dataset.state));
     reduceMotion.addEventListener('change', () => select(screen.dataset.state));
+    fishSprite.addEventListener('load', paintFrame, { once: true });
     select('normal');
     requestAnimationFrame(tick);
   </script>
