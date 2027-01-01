@@ -13,8 +13,10 @@ flowchart LR
     host -->|"BLE GATT · CPU、GPU 温度与热状态"| board
     board -->|"BLE HID · 媒体键和快捷键"| host
     host -->|"USB Audio Class · 系统音频"| board
+    board -->|"USB Audio Class · 麦克风音频"| host
     board --> screen["圆屏鱼缸"]
     board --> speaker["扬声器"]
+    microphones["双麦克风"] --> board
 ```
 
 温度和按键共用一个 BLE 设备身份。电脑端小程序向自定义 GATT 服务写入温度，系统通过标准蓝牙 HID 接收按键。首版按一台活动的 BLE 主机设计，Windows 和 Mac 可以切换使用。温度来源和按键目标跟随当前 BLE 主机，播放来自接 USB 的主机。日常默认把两条连接接到同一台电脑。原生蓝牙音频需要额外的音频硬件，因为 ESP32-S3 缺少经典蓝牙和标准 LE Audio 所需的等时传输。 [Espressif 蓝牙芯片对照](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/bt-architecture/overview.html) · [Espressif BLE HID 示例](https://github.com/espressif/esp-idf/tree/v5.5.6/examples/bluetooth/esp_hid_device) · [Espressif LE Audio 示例](https://github.com/espressif/esp-idf/tree/master/examples/bluetooth/esp_ble_audio/bap/unicast_server)
@@ -49,7 +51,7 @@ flowchart LR
 
 ## 音频与操作
 
-**USB 音频。** ESP32-S3 通过 USB Audio Class 接收电脑的 PCM 音频，再经 I²S、ES8311 和板载功放播放。音频阶段以 **48 kHz、16 位、单声道**为起点，先在手头的 Mac 上把设备选为系统扬声器并跑通播放，再测试 Windows。乐鑫文档提示 UAC 的 macOS 兼容选项可能影响 Windows 识别。同一固件在两端的枚举、播放和音量行为都要实测。如有必要，提供各自可用的构建配置。板载双 Mic 通过 ES7210 采集，播放跑稳后再验证 USB 麦克风与同时录放。会议用的回声消除需要另外评估。 [Espressif USB 音频文档](https://docs.espressif.com/projects/esp-iot-solution/en/latest/usb/usb_device/usb_device_uac.html) · [Windows USB Audio 驱动](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/usb-2-0-audio-drivers) · [1.75-B 音频驱动](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/fb1948e5d82a6b979b2a410f8680f6600e9e8723/bsp/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c#L251-L331)
+**USB 音频。** `RhodeCom` 通过 USB Audio Class 2.0 提供 **48 kHz、16 位**的单声道播放和双声道录音。播放经 I²S、ES8311 和板载功放输出，双麦克风由 ES7210 采集。Mac 上已用两路麦克风同时录到板载扬声器播放的短音。乐鑫文档提示 UAC 的 macOS 兼容选项可能影响 Windows 识别，当前固件的 Windows 枚举、播放、录音和音量行为仍需实测。 [Espressif USB 音频文档](https://docs.espressif.com/projects/esp-iot-solution/en/latest/usb/usb_device/usb_device_uac.html) · [Windows USB Audio 驱动](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/usb-2-0-audio-drivers) · [1.75-B 音频驱动](https://github.com/waveshareteam/Waveshare-ESP32-components/blob/fb1948e5d82a6b979b2a410f8680f6600e9e8723/bsp/esp32_s3_touch_amoled_1_75/esp32_s3_touch_amoled_1_75.c#L251-L331)
 
 **转动调音量。** 按住屏上的音量图标，以当前姿态为起点。顺时针转过一格发一次音量加，逆时针发一次音量减，松手结束。手势期间保持屏幕朝向，结束后恢复自动转屏。音量键作用于当前配对电脑的输出，验收时确认选中 Rhodeus 扬声器后调节生效。若某台主机上的 USB 输出无法通过媒体键调节，可以把手势映射到板载扬声器增益。
 
@@ -64,9 +66,9 @@ flowchart LR
 ## 实现与实机验证顺序
 
 1. **在 Mac 上跑通 BLE 信息显示。** 先实现 Mac 应用、ESP32 温度服务和圆屏鱼缸。验证真实热状态传输、可用的 CPU / GPU 读数、缺失读数、断连过期和重连恢复。
-2. **在 Mac 上接入 USB 播放。** 用 USB-C 数据线连接，在 macOS 的声音设置里选中 Rhodeus Companion，确认扬声器播音和系统音量调节。记录可用的 UAC 配置和 macOS 版本。
+2. **在 Mac 上接入 USB 播放。** 音频测试版的 USB 声音设备名为 `RhodeCom`。已经实测一路扬声器和两路麦克风以 48 kHz 同时录放。系统音量调节仍要单独验证。 [音频测试配置和操作](README.md#mac-usb-音频试用)
 3. **在 Mac 上接入 BLE HID 并验证三项并行。** 加入触屏静音、转动音量和 `⌘+Shift+4` 截屏。持续播放系统声音，期间更新温度、游鱼、转屏并反复操作快捷键。检查声音有无断续，画面和按键是否跟手，BLE 断开和恢复时 USB 播放是否平稳。
 4. **移植并验证 Windows。** 用 A 转 C 数据线试用 Mac 阶段的固件，必要时调整 Windows 的 UAC 配置。接入 LibreHardwareMonitor 和 Windows 快捷键映射，再重复音频、温度、按键及并行验证。
-5. **验证麦克风。** 分别测试单独录音和同时录放，再根据实际语音效果决定是否需要回声消除。
+5. **验证会议录音。** 用较长的语音分别测试单独录音和同时录放，再根据效果决定是否需要回声消除。
 
-第 1 项完成即可在手头的 Mac 和 1.75-B 上使用 BLE 鱼缸。第 3 项完成后验收 Mac 综合原型，第 4 项完成后验收跨平台首版。当前结论来自板卡资料、厂商示例和 ZenGadget 的现有实现。BLE 信息显示、Windows 与 macOS 的 USB 音频兼容性、目标板上的并行表现和双麦输入均待实测。
+已在手头的 Mac 和 1.75-B 上验证 BLE 信息显示、USB 播放和双麦输入。第 3 项完成后验收 Mac 综合原型，第 4 项完成后验收跨平台首版。Windows 上的 USB 兼容性和长时间并行运行仍待实测。

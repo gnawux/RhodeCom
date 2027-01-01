@@ -1,6 +1,6 @@
 # Rhodeus Companion
 
-给 Mac 用的第一版 BLE 鱼缸。Mac 菜单栏应用发送系统热状态，微雪 **ESP32-S3-Touch-AMOLED-1.75-B** 根据收到的数据改变水色和中华鳑鲏的游动节奏。 [整体设计](DESIGN.md) · [圆屏预览](design/aquarium-preview.html)
+Rhodeus Companion 是给 Mac 用的 BLE 鱼缸，也可以通过 USB 当声卡。Mac 菜单栏应用发送系统热状态，微雪 **ESP32-S3-Touch-AMOLED-1.75-B** 根据收到的数据改变水色和中华鳑鲏的游动节奏。 [整体设计](DESIGN.md) · [圆屏预览](design/aquarium-preview.html)
 
 ## 装到手头的 Mac 和 1.75-B
 
@@ -24,6 +24,21 @@ idf.py -p /dev/cu.usbmodem1101 flash monitor
 1. 授予 macOS 蓝牙权限，打开菜单栏鱼形图标，选择 **Rhodeus Companion**。圆屏从 `WAITING FOR MAC` 切到 Mac 当前的系统热状态。
 2. 在鱼形图标的菜单里，从「鱼缸测试 · 示例」直接选择热状态。鱼缸从青绿过渡到暖色，小鱼逐渐增加短冲、摆尾和急转。选回「Mac 实时热状态」继续接收真实数据。实时模式按 macOS 系统热状态驱动鱼缸，Apple M1 系列的 CPU 和 GPU 分别显示该组可读测点的最高温度，缺失读数显示横线。温度采集已在 M1 Pro 上验证，示例模式使用固定摄氏度。
 3. 收起菜单确认仍然更新。退出 Mac 应用约 10 秒后，圆屏会显示 `READING EXPIRED`。重新打开应用后，它会查找上次选择的开发板并恢复发送。
+
+## Mac USB 音频试用
+
+在 macOS「系统设置 → 声音」中，输出和输入都可以选择 **RhodeCom**。声卡以 48 kHz、16 位提供一路扬声器输出和两路麦克风输入。已在 1.75-B 实测两路麦克风同时收到随板扬声器播出的 1 kHz 和 1.5 kHz 短音。系统通过自带的 USB Audio Class 驱动使用音频，Rhodeus Companion 菜单栏应用负责经 BLE 发送温度。 [Windows USB Audio 驱动](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/usb-2-0-audio-drivers)
+
+从 `firmware` 构建和刷写音频配置，将端口替换为板子的实际串口。
+
+```sh
+idf.py -B build/audio \
+  -D "SDKCONFIG=$PWD/build/audio/sdkconfig" \
+  -D "SDKCONFIG_DEFAULTS=$PWD/sdkconfig.defaults;$PWD/sdkconfig.audio.defaults" \
+  -p /dev/cu.usbmodem1101 build flash
+```
+
+刷写后 USB-C 枚举为声卡。后续刷写时可断电后按住 BOOT，再接 USB，串口出现后松开 BOOT。 [微雪板卡文档](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75)
 
 ## 更新圆屏素材
 

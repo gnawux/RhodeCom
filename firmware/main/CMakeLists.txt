@@ -1,5 +1,10 @@
+set(sources "main.c" "ble.c" "snapshot.c" "aquarium.c")
+if(CONFIG_RHODEUS_USB_AUDIO)
+    list(APPEND sources "usb_audio.c")
+endif()
+
 idf_component_register(
-    SRCS "main.c" "ble.c" "snapshot.c" "aquarium.c"
+    SRCS ${sources}
     INCLUDE_DIRS "."
     PRIV_REQUIRES bt esp_timer nvs_flash
     EMBED_FILES "assets/ponds.rgb565" "assets/fish.rgb565a8"

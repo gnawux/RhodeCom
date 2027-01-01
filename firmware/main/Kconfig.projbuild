@@ -1,0 +1,7 @@
+menu "Rhodeus Companion"
+
+config RHODEUS_USB_AUDIO
+    bool "Enable the USB speaker and microphone test"
+    default n
+
+endmenu
