@@ -21,7 +21,7 @@ flowchart LR
 
 ## 温度鱼缸
 
-- **macOS 采集**参考 Stats 的 SMC 传感器读法，并按 Intel 或 Apple 芯片适配可读的测点。系统热状态可通过 `ProcessInfo.thermalState` 获取，即使只有这个状态，鱼缸也可以跟随变化。 [Stats 传感器说明](https://github.com/exelban/stats#sensors-show-incorrect-cpugpu-core-count) · [Apple 热状态 API](https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.enum)
+- **macOS 采集**通过 `ProcessInfo.thermalState` 获取系统热状态。第一批摄氏度读数来自 Apple M1 系列的 SMC 测点，CPU 和 GPU 各显示该组可读测点的最高值，已在 M1 Pro 上验证。缺少摄氏度时，鱼缸仍可按系统热状态变化。 [Stats 传感器说明](https://github.com/exelban/stats#sensors-show-incorrect-cpugpu-core-count) · [Apple 热状态 API](https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.enum)
 - **Windows 采集**以 LibreHardwareMonitor 为起点，优先读取 CPU 封装和 GPU 温度。可读的传感器随机器变化，部分读数需要管理员权限。用主机端按传感器配置的阈值，把读数映射成热状态。 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
 - **温度快照**携带主机系统、可用的 CPU / GPU 摄氏度和热状态。初始调试值为每 2 秒发送一次，板子按最后一次收到快照的时间判断新鲜度，超过 10 秒标出「读数已过期」，收到新值后恢复。单项传感器缺失时显示 `—`。切换主机时等到新主机发来第一份快照再显示读数。
 - **鱼缸表现**以中华鳑鲏（*Rhodeus sinensis*）为原型，保留侧扁的椭圆鱼身、小口、分叉尾，以及后半身通往尾柄的蓝绿色纵带。圆屏顶部显示主机和 CPU / GPU 温度，小鱼留在中央，热状态文字置于下方。 [FishBase 形态资料](https://www.fishbase.se/physiology/MorphDataList.php?ID=54926&GenusName=Rhodeus&SpeciesName=sinensis) · [中华鳑鲏实拍](https://www.inaturalist.org/observations/348033336)

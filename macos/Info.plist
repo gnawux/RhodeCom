@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>Rhodeus Companion</string>
+    <key>CFBundleExecutable</key>
+    <string>RhodeusCompanion</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.gnawux.rhodeus-companion</string>
+    <key>CFBundleName</key>
+    <string>Rhodeus Companion</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>通过蓝牙把这台 Mac 的热状态发送给 Rhodeus Companion 鱼缸。</string>
+</dict>
+</plist>
