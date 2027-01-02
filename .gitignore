@@ -5,3 +5,7 @@
 /firmware/sdkconfig
 /firmware/sdkconfig.old
 /macos/build/
+/windows/.vs/
+/windows/bin/
+/windows/obj/
+/windows/*.csproj.user
