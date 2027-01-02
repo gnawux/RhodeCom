@@ -12,6 +12,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly ContextMenuStrip menu = new();
     private readonly ToolStripMenuItem status = new() { Enabled = false };
     private readonly ToolStripMenuItem lastSent = new() { Enabled = false };
+    private readonly ToolStripMenuItem lastFan = new() { Enabled = false, Available = false };
     private readonly ToolStripMenuItem devices = new("选择设备");
     private readonly ToolStripMenuItem demoMode = new("发送固定样本") { CheckOnClick = true };
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 500 };
@@ -35,7 +36,7 @@ internal sealed class TrayContext : ApplicationContext
             await bluetooth.DisconnectAsync();
             ExitThread();
         };
-        menu.Items.AddRange([status, lastSent, new ToolStripSeparator(), devices, demoMode, new ToolStripSeparator(), quit]);
+        menu.Items.AddRange([status, lastSent, lastFan, new ToolStripSeparator(), devices, demoMode, new ToolStripSeparator(), quit]);
         menu.Opening += (_, _) => RefreshStatus();
 
         tray = new NotifyIcon
@@ -55,8 +56,8 @@ internal sealed class TrayContext : ApplicationContext
         timer.Start();
     }
 
-    private Task<ThermalSnapshot> ReadSnapshotAsync(CancellationToken cancellation) => demoMode.Checked
-        ? Task.FromResult(ThermalSnapshot.Demo)
+    private Task<HostSnapshot> ReadSnapshotAsync(CancellationToken cancellation) => demoMode.Checked
+        ? Task.FromResult(new HostSnapshot(ThermalSnapshot.Demo))
         : temperatures.ReadAsync(cancellation);
 
     private void RefreshStatus()
@@ -65,6 +66,9 @@ internal sealed class TrayContext : ApplicationContext
         lastSent.Text = bluetooth.LastSent is { } sent
             ? $"已发送 {sent.At:HH:mm:ss} · {sent.Snapshot.Temperatures}"
             : "尚未发送温度";
+        string? fan = bluetooth.LastFan.Summary;
+        lastFan.Available = fan is not null;
+        lastFan.Text = fan is null ? string.Empty : $"主机风扇 · {fan}";
     }
 
     private void RefreshDevices()

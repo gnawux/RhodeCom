@@ -11,8 +11,10 @@ internal sealed class BluetoothClient : IDisposable
 {
     private static readonly Guid ServiceId = new("6A8B71E0-9D62-4F4C-B0AA-65E3B73E8A44");
     private static readonly Guid SnapshotId = new("6A8B71E1-9D62-4F4C-B0AA-65E3B73E8A44");
+    private static readonly Guid FanSnapshotId = new("6A8B71E2-9D62-4F4C-B0AA-65E3B73E8A44");
     private static readonly TimeSpan SendInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(12);
+    private static readonly TimeSpan FanWriteTimeout = TimeSpan.FromMilliseconds(500);
     private const int RetryDelayMs = 2000;
     private const int AdvertisementLifetimeMs = 10000;
 
@@ -21,14 +23,14 @@ internal sealed class BluetoothClient : IDisposable
     // WinRT delivers advertisements on a worker thread. Connection and menu state belong to the UI thread.
     private readonly ConcurrentDictionary<ulong, Advertisement> boards = new();
     private readonly BluetoothLEAdvertisementWatcher watcher = new();
-    private readonly Func<CancellationToken, Task<ThermalSnapshot>> readSnapshot;
+    private readonly Func<CancellationToken, Task<HostSnapshot>> readSnapshot;
     private volatile string? scanError;
     private CancellationTokenSource? connection;
     private Task sending = Task.CompletedTask;
     private long scanRetryAt;
     private long connectionRetryAt;
 
-    public BluetoothClient(ulong? preferredAddress, Func<CancellationToken, Task<ThermalSnapshot>> readSnapshot)
+    public BluetoothClient(ulong? preferredAddress, Func<CancellationToken, Task<HostSnapshot>> readSnapshot)
     {
         PreferredAddress = preferredAddress;
         this.readSnapshot = readSnapshot;
@@ -41,6 +43,7 @@ internal sealed class BluetoothClient : IDisposable
     public ICollection<ulong> NearbyAddresses => boards.Keys;
     public string Status { get; private set; } = "正在启动蓝牙";
     public (DateTimeOffset At, ThermalSnapshot Snapshot)? LastSent { get; private set; }
+    public FanSnapshot LastFan { get; private set; }
 
     public void Select(ulong address)
     {
@@ -51,6 +54,7 @@ internal sealed class BluetoothClient : IDisposable
 
         PreferredAddress = address;
         LastSent = null;
+        LastFan = default;
         connectionRetryAt = 0;
         connection?.Cancel();
         Status = "正在连接设备";
@@ -175,6 +179,8 @@ internal sealed class BluetoothClient : IDisposable
             var output = characteristics.Characteristics.FirstOrDefault(item =>
                 item.Uuid == SnapshotId && item.CharacteristicProperties.HasFlag(GattCharacteristicProperties.Write))
                 ?? throw new IOException("找不到可写入的温度特征");
+            var fanOutput = characteristics.Characteristics.FirstOrDefault(item =>
+                item.Uuid == FanSnapshotId && item.CharacteristicProperties.HasFlag(GattCharacteristicProperties.Write));
             discovery.CancelAfter(Timeout.InfiniteTimeSpan);
 
             operation = "写入温度样本";
@@ -182,7 +188,7 @@ internal sealed class BluetoothClient : IDisposable
             {
                 var snapshot = await readSnapshot(cancellation);
                 cancellation.ThrowIfCancellationRequested();
-                var payload = snapshot.Encode().AsBuffer();
+                var payload = snapshot.Thermal.Encode().AsBuffer();
                 using (var write = CreateTimeout(cancellation))
                 {
                     var result = await output.WriteValueWithResultAsync(payload, GattWriteOption.WriteWithResponse).AsTask(write.Token);
@@ -193,8 +199,15 @@ internal sealed class BluetoothClient : IDisposable
                 }
 
                 cancellation.ThrowIfCancellationRequested();
-                LastSent = (DateTimeOffset.Now, snapshot);
+                LastSent = (DateTimeOffset.Now, snapshot.Thermal);
+                LastFan = snapshot.Fan;
                 Status = "已连接";
+                if (fanOutput is not null && snapshot.Fan.Encode() is { } fanPayload
+                    && !await TryWriteFanAsync(fanOutput, fanPayload, cancellation))
+                {
+                    // Retry the optional characteristic on the next connection.
+                    fanOutput = null;
+                }
                 await Task.Delay(SendInterval, cancellation);
             }
         }
@@ -222,6 +235,23 @@ internal sealed class BluetoothClient : IDisposable
             }
             connection = null;
             session.Dispose();
+        }
+    }
+
+    private static async Task<bool> TryWriteFanAsync(GattCharacteristic output, byte[] payload, CancellationToken cancellation)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(FanWriteTimeout);
+        try
+        {
+            var result = await output.WriteValueWithResultAsync(payload.AsBuffer(), GattWriteOption.WriteWithResponse)
+                .AsTask(timeout.Token);
+            return result.Status == GattCommunicationStatus.Success;
+        }
+        catch (Exception error) when (!cancellation.IsCancellationRequested
+            && error is (OperationCanceledException or COMException or IOException or InvalidOperationException or UnauthorizedAccessException))
+        {
+            return false;
         }
     }
 

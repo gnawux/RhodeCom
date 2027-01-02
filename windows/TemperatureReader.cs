@@ -11,15 +11,16 @@ internal sealed class TemperatureReader : IDisposable
 
     private readonly Computer computer = new() { IsCpuEnabled = true, IsGpuEnabled = true };
     private readonly AdlxGpuTemperatureReader adlx = new();
+    private readonly M600FanReader m600Fan = new();
     private bool opened;
 
     private readonly record struct Temperature(float Celsius, HeatLevel Heat);
 
-    public Task<ThermalSnapshot> ReadAsync(CancellationToken cancellation) => Task.Run(Read, cancellation);
+    public Task<HostSnapshot> ReadAsync(CancellationToken cancellation) => Task.Run(Read, cancellation);
 
-    private ThermalSnapshot Read()
+    private HostSnapshot Read()
     {
-        var (cpu, gpu) = ReadHardwareMonitor();
+        var (cpu, gpu, rpm) = ReadHardwareMonitor();
         if (cpu is null && CoreTempReader.ReadCelsius() is float coreTemperature)
         {
             cpu = ClassifyCpu(coreTemperature);
@@ -29,10 +30,11 @@ internal sealed class TemperatureReader : IDisposable
             gpu = ClassifyGpuCore(edgeTemperature);
         }
 
-        return new(Warmer(cpu, gpu)?.Heat ?? HeatLevel.Unknown, ToTenths(cpu), ToTenths(gpu));
+        var thermal = new ThermalSnapshot(Warmer(cpu, gpu)?.Heat ?? HeatLevel.Unknown, ToTenths(cpu), ToTenths(gpu));
+        return new(thermal, new(m600Fan.ReadDutyPercent(), rpm));
     }
 
-    private (Temperature? Cpu, Temperature? Gpu) ReadHardwareMonitor()
+    private (Temperature? Cpu, Temperature? Gpu, int? Rpm) ReadHardwareMonitor()
     {
         if (!opened)
         {
@@ -44,21 +46,32 @@ internal sealed class TemperatureReader : IDisposable
             catch (Exception error) when (HardwareAccessFailed(error))
             {
                 Trace.TraceWarning("Could not open temperature sensors: {0}", error.Message);
-                return (null, null);
+                return (null, null, null);
+            }
+
+            try
+            {
+                computer.IsMotherboardEnabled = true;
+            }
+            catch (Exception error) when (HardwareAccessFailed(error))
+            {
+                Trace.TraceWarning("Could not open motherboard fan sensors: {0}", error.Message);
             }
         }
 
         Temperature? cpu = null;
         Temperature? gpu = null;
+        int? rpm = null;
         foreach (var device in computer.Hardware)
         {
-            try
+            if (!TryUpdate(device))
             {
-                device.Update();
+                continue;
             }
-            catch (Exception error) when (HardwareAccessFailed(error))
+
+            if (device.HardwareType == HardwareType.Motherboard)
             {
-                Trace.TraceWarning("Could not read temperature sensors for {0}: {1}", device.Name, error.Message);
+                rpm ??= ReadCpuFanRpm(device);
                 continue;
             }
 
@@ -75,7 +88,32 @@ internal sealed class TemperatureReader : IDisposable
             }
         }
 
-        return (cpu, gpu);
+        return (cpu, gpu, rpm);
+    }
+
+    private static int? ReadCpuFanRpm(IHardware motherboard)
+    {
+        var sensor = motherboard.SubHardware.Where(TryUpdate).Prepend(motherboard)
+            .SelectMany(device => device.Sensors)
+            .FirstOrDefault(item => item.SensorType == SensorType.Fan && item.Value is >= 0 and <= ushort.MaxValue
+                && (item.Name.StartsWith("CPU Fan", StringComparison.OrdinalIgnoreCase)
+                    || item.Name.Equals("CPU_FAN", StringComparison.OrdinalIgnoreCase)
+                    || item.Name.Equals("CPU", StringComparison.OrdinalIgnoreCase)));
+        return sensor?.Value is float value ? (int)MathF.Round(value, MidpointRounding.AwayFromZero) : null;
+    }
+
+    private static bool TryUpdate(IHardware device)
+    {
+        try
+        {
+            device.Update();
+            return true;
+        }
+        catch (Exception error) when (HardwareAccessFailed(error))
+        {
+            Trace.TraceWarning("Could not read sensors for {0}: {1}", device.Name, error.Message);
+            return false;
+        }
     }
 
     private static Temperature? ReadCpu(ISensor[] sensors)
@@ -143,6 +181,7 @@ internal sealed class TemperatureReader : IDisposable
 
     public void Dispose()
     {
+        m600Fan.Dispose();
         adlx.Dispose();
         computer.Close();
     }

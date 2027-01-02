@@ -41,6 +41,20 @@ dotnet run --project .\windows\RhodeusCompanion.csproj
 
 已在 Ryzen 7 6800H 的 Radeon 核显上验证 Edge 温度。使用随显卡驱动安装的 `amdadlx64.dll`，普通用户权限即可读取。
 
+## 可选的风扇数据
+
+Windows 在现有 GATT 服务 `6A8B71E0-9D62-4F4C-B0AA-65E3B73E8A44` 下查找可带应答写入的风扇特征 `6A8B71E2-9D62-4F4C-B0AA-65E3B73E8A44`。发现特征并获得有效风扇读数时，Windows 在温度写入成功后发送一条独立的 ASCII 消息。已刷固件的设备继续接收现有 7 字节温度消息。
+
+| 消息示例 | 含义 |
+| --- | --- |
+| `Fan=66%` | PWM 占空比 66% |
+| `Fan=33.2%,RPM=1234` | PWM 占空比 33.2%，转速 1234 RPM |
+| `RPM=1234` | 仅有转速读数 |
+
+`Fan` 是带 `%` 的 0–100 百分比字符串，最多一位小数，小数点用 `.`。`RPM` 是 0–65535 的十进制整数。字段用一个逗号连接，顺序为 `Fan`、`RPM`。消息从第一个字段开始，以最后一个值结尾，最多 19 字节，适合在默认 ATT MTU 下写入。固件可把每条消息视为完整的风扇读数，缺失字段当作无读数，两项均不可用时 Windows 跳过发送。接收端可沿用约 10 秒的超时规则，让风扇数据独立过期。
+
+M600 的 `Fan` 取指定 BIOS 上实测可读的 PWM7。需要已安装 PawnIO 且以管理员权限运行托盘应用。托盘显示主机采集到的读数。Windows 只在 Libre Hardware Monitor 提供一个明确标为 CPU 风扇的转速传感器时加入 `RPM`。M600 实测尚无有效 RPM。 [Windows 遥测研究记录](WINDOWS-TELEMETRY-NOTES.md)
+
 ## 单独验证 USB Audio
 
 用能传数据的 **USB-A 转 USB-C** 线接板子，接上外置扬声器，在圆屏打开 **USB AUDIO**。板子会重启。在 Windows「设置 → 系统 → 声音」里查找 **RhodeCom** 输出和输入，分别播放测试音和录一段话。Windows 自带 USB Audio Class 2.0 驱动，这项测试可以在开始写托盘应用前做。关闭圆屏上的 USB AUDIO 后，再用同一条线检查设备管理器里是否出现刷机串口。当前固件的 Windows 音频枚举、录放和串口切换都待实机确认。 [Windows USB 音频驱动](https://learn.microsoft.com/windows-hardware/drivers/audio/usb-2-0-audio-drivers) · [音频固件与刷写](README.md#mac-usb-音频试用)
