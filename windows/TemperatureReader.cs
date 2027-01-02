@@ -10,6 +10,7 @@ internal sealed class TemperatureReader : IDisposable
         ["CPU Package", "Core (Tdie)", "Core (Tctl/Tdie)", "CPU Die (average)", "Core (Tctl)", "Core Max"];
 
     private readonly Computer computer = new() { IsCpuEnabled = true, IsGpuEnabled = true };
+    private readonly AdlxGpuTemperatureReader adlx = new();
     private bool opened;
 
     private readonly record struct Temperature(float Celsius, HeatLevel Heat);
@@ -22,6 +23,10 @@ internal sealed class TemperatureReader : IDisposable
         if (cpu is null && CoreTempReader.ReadCelsius() is float coreTemperature)
         {
             cpu = ClassifyCpu(coreTemperature);
+        }
+        if (gpu is null && adlx.ReadCelsius() is float edgeTemperature)
+        {
+            gpu = ClassifyGpuCore(edgeTemperature);
         }
 
         return new(Warmer(cpu, gpu)?.Heat ?? HeatLevel.Unknown, ToTenths(cpu), ToTenths(gpu));
@@ -92,7 +97,7 @@ internal sealed class TemperatureReader : IDisposable
     {
         if (Find(sensors, "GPU Core") is float core)
         {
-            return Classify(core, 70, 80, 90);
+            return ClassifyGpuCore(core);
         }
 
         return Find(sensors, "GPU Hot Spot") is float hotSpot ? Classify(hotSpot, 85, 95, 105) : null;
@@ -102,6 +107,8 @@ internal sealed class TemperatureReader : IDisposable
         sensors.Where(sensor => string.Equals(sensor.Name, name, StringComparison.OrdinalIgnoreCase)).Max(sensor => sensor.Value);
 
     private static Temperature ClassifyCpu(float celsius) => Classify(celsius, 75, 85, 95);
+
+    private static Temperature ClassifyGpuCore(float celsius) => Classify(celsius, 70, 80, 90);
 
     private static Temperature Classify(float celsius, int fair, int serious, int critical) => new(celsius, celsius switch
     {
@@ -134,5 +141,9 @@ internal sealed class TemperatureReader : IDisposable
     private static bool HardwareAccessFailed(Exception error) => error is IOException or UnauthorizedAccessException
         or Win32Exception or InvalidOperationException or TypeInitializationException or DllNotFoundException;
 
-    public void Dispose() => computer.Close();
+    public void Dispose()
+    {
+        adlx.Dispose();
+        computer.Close();
+    }
 }

@@ -23,7 +23,7 @@ dotnet run --project .\windows\RhodeusCompanion.csproj
 
 1. **用现有固件和固定样本跑通。** 在托盘勾选「发送固定样本」。Windows 应用用 `Windows.Devices.Bluetooth` 按服务 UUID 发现板子，再向温度特征执行带应答的 GATT 写入。 [Windows BLE GATT 客户端](https://learn.microsoft.com/windows/apps/develop/devices-sensors/gatt-client) · [固件广播与写入实现](firmware/main/ble.c)
 2. **确认圆屏、超时和恢复。** 连接后立即写第一份快照，之后每 2 秒写一次。下方的固定样本应在圆屏显示 `WINDOWS`、CPU 65 °C 和 GPU 52 °C，鱼缸变为偏热状态。收起托盘菜单后应继续更新。退出应用约 10 秒后应看到 `READING EXPIRED`。重新启动应用，再关开蓝牙，确认两种情况下都能重连并恢复读数。
-3. **切换到实时温度。** 取消勾选「发送固定样本」，核对托盘和圆屏读数。Libre Hardware Monitor 优先读取 CPU 封装温度和 GPU 核心温度。CPU 读数缺失时，如果 Core Temp 正在运行，应用会读取其共享内存中最高的核心温度。缺失的温度字段填 `-32768`，两项都缺失时热状态填 `255`。 [Core Temp 共享内存](https://www.alcpu.com/CoreTemp/developers.html) · [温度快照协议](DESIGN.md#第一阶段--mac-通过-ble-驱动鱼缸)
+3. **切换到实时温度。** 取消勾选「发送固定样本」，核对托盘和圆屏读数。Libre Hardware Monitor 优先读取 CPU 封装温度和 GPU 核心温度。CPU 读数缺失时，如果 Core Temp 正在运行，应用会读取其共享内存中最高的核心温度。GPU 读数缺失时，x64 应用尝试通过已安装的 AMD 显卡驱动读取 ADLX GPU Edge 温度。缺失的温度字段填 `-32768`，两项都缺失时热状态填 `255`。 [Core Temp 共享内存](https://www.alcpu.com/CoreTemp/developers.html) · [AMD ADLX 温度接口](https://github.com/GPUOpen-LibrariesAndSDKs/ADLX/blob/V1.4/SDK/Include/IPerformanceMonitoring.h) · [温度快照协议](DESIGN.md#第一阶段--mac-通过-ble-驱动鱼缸)
 
 | 联调参数 | 值 |
 | --- | --- |
@@ -36,8 +36,10 @@ dotnet run --project .\windows\RhodeusCompanion.csproj
 | 测点 | 偏热 | 严重 | 临界 |
 | --- | ---: | ---: | ---: |
 | CPU 封装或核心 | 75 | 85 | 95 |
-| GPU 核心 | 70 | 80 | 90 |
+| GPU 核心或 AMD Edge | 70 | 80 | 90 |
 | GPU 热点（核心温度缺失时） | 85 | 95 | 105 |
+
+已在 Ryzen 7 6800H 的 Radeon 核显上验证 Edge 温度。使用随显卡驱动安装的 `amdadlx64.dll`，普通用户权限即可读取。
 
 ## 单独验证 USB Audio
 
